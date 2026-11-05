@@ -27,13 +27,17 @@ alias ....='cd ../../..'
 alias dev='cd ~/dev'
 alias repo='cd ~/dev/AI-EmailToOrder'
 alias backend='cd ~/dev/AI-EmailToOrder/backend'
-alias frontend='cd ~/dev/AI-EmailToOrder/frontend'
+alias frontend='cd ~/dev/AI-EmailToOrder/apps/web'
 
 # Dev tools
 alias nvim-diff='git diff --name-only dev...HEAD | xargs nvim -p'
 
 # Claude Code
+# sv_SE for a 24h "done HH:MM"; also leaks into its tool shells (decimal comma in Node)
+alias claude='LANG=sv_SE.UTF-8 claude'
 alias yolo='claude-named --dangerously-skip-permissions'
+# Chrome with remote debugging for the superpowers-chrome plugin
+alias chrome-debug='google-chrome --remote-debugging-port=9223 --user-data-dir=/tmp/chrome-debug &'
 
 # pi
 pigpt55() {

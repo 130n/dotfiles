@@ -8,6 +8,18 @@ Personal shell configuration and helpers.
 ./setup_dotfiles.sh
 ```
 
+## Layout
+
+- `.zshrc` - oh-my-zsh + p10k bootstrap only; sources everything below
+- `zsh/*.zsh` - one file per topic, sourced alphabetically: `env` (PATH, secrets, Claude/Foundry),
+  `history`, `node` (lazy nvm), `eto` (backend CLI token), `wsl-disk` (low C: warning,
+  threshold `CFREE_MIN_GB`, default 20)
+- `.zshenv` - non-interactive shells (node on PATH for make/sh)
+- `aliases.sh`, `functions.sh`, `worktree-helpers.sh`
+- Secrets stay untracked: `~/.secrets`, `~/.config/az-subscriptions.env`
+
+New shell config goes in a new `zsh/<topic>.zsh`, not in `.zshrc`.
+
 ## Worktree Helpers
 
 `worktree-helpers.sh` provides commands for managing git worktrees for AI-EmailToOrder.

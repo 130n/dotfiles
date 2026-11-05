@@ -20,12 +20,14 @@ link() {
   echo "Linked $dest -> $src"
 }
 
-# Zsh
+# Zsh (.zshrc sources zsh/*.zsh, aliases.sh, functions.sh, worktree-helpers.sh)
+link "$DOTFILES_DIR/.zshenv" "$HOME/.zshenv"
 link "$DOTFILES_DIR/.zshrc" "$HOME/.zshrc"
 
-# Tmux (requires gpakosz/.tmux cloned to ~/.tmux)
+# Tmux (requires gpakosz/.tmux cloned to ~/.tmux; it reads ~/.tmux.conf.local)
 if [ -d "$HOME/.tmux" ]; then
-  link "$DOTFILES_DIR/.tmux.conf.local" "$HOME/.tmux/.tmux.conf.local"
+  link "$HOME/.tmux/.tmux.conf" "$HOME/.tmux.conf"
+  link "$DOTFILES_DIR/.tmux.conf.local" "$HOME/.tmux.conf.local"
 else
   echo "Skipping tmux: ~/.tmux not found (clone https://github.com/gpakosz/.tmux first)"
 fi
