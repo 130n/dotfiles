@@ -157,7 +157,7 @@ return {
   -- Org-mode (hierarkisk task-hantering)
   {
     "nvim-orgmode/orgmode",
-    tag = "0.7.0", -- last version supporting Neovim 0.10
+    branch = "master",
     event = "VeryLazy",
     ft = { "org" },
     config = function()
@@ -192,7 +192,10 @@ return {
             local bufnr = vim.api.nvim_get_current_buf()
             local lines = vim.api.nvim_buf_get_lines(bufnr, 0, -1, false)
             local filepath = vim.api.nvim_buf_get_name(bufnr)
-            local archive_path = filepath:gsub("%.org$", "_archive.org")
+            -- Subdirectory keeps the archive out of the *.org agenda glob and refile completion
+            local archive_dir = vim.fn.fnamemodify(filepath, ":h") .. "/archive"
+            vim.fn.mkdir(archive_dir, "p")
+            local archive_path = archive_dir .. "/" .. vim.fn.fnamemodify(filepath, ":t:r") .. "_archive.org"
 
             local active_todo_keywords = {
               TODO = true,
@@ -275,6 +278,60 @@ return {
               vim.notify("Error: Could not write to archive file", vim.log.levels.ERROR)
             end
           end, { buffer = true, desc = "org archive all closed: DONE/CANCELLED/MOVED (fast batch)" })
+
+          -- Refile the headline under the cursor to a fixed heading in the same file, no prompt.
+          -- Moves the lines itself: orgmode's same-file refile changes the level before reading the
+          -- subtree range, so a promoted headline takes its following siblings along.
+          local function refile_to(match, label)
+            local org = require("orgmode")
+            local source = org.files:get_closest_headline()
+            local target = vim.tbl_filter(match, source.file:get_opened_unfinished_headlines())[1]
+            if not target then
+              vim.notify(("Refile: no open heading %s"):format(label), vim.log.levels.ERROR)
+              return
+            end
+            local src = source:get_range()
+            local dest_end = target:get_range().end_line
+            if dest_end >= src.start_line and dest_end <= src.end_line then
+              vim.notify(("Refile: already under %s"):format(label), vim.log.levels.WARN)
+              return
+            end
+            local shift = target:get_level() + 1 - source:get_level()
+            local lines = vim.api.nvim_buf_get_lines(0, src.start_line - 1, src.end_line, false)
+            for i, line in ipairs(lines) do
+              local stars, rest = line:match("^(%*+)(%s.*)$")
+              if stars then
+                lines[i] = string.rep("*", math.max(1, #stars + shift)) .. rest
+              end
+            end
+            -- Edit the lower range first so the other range's line numbers stay valid
+            if dest_end > src.end_line then
+              vim.api.nvim_buf_set_lines(0, dest_end, dest_end, false, lines)
+              vim.api.nvim_buf_set_lines(0, src.start_line - 1, src.end_line, false, {})
+            else
+              vim.api.nvim_buf_set_lines(0, src.start_line - 1, src.end_line, false, {})
+              vim.api.nvim_buf_set_lines(0, dest_end, dest_end, false, lines)
+            end
+            vim.cmd("silent write")
+            vim.notify("Refiled to " .. label)
+          end
+          local function top_level(title)
+            return function(h)
+              return h:get_level() == 1 and h:get_title() == title
+            end
+          end
+          vim.keymap.set("n", "<leader>oRd", function()
+            local today = os.date("%Y-%m-%d")
+            refile_to(function(h)
+              return h:get_level() == 2 and h:get_title() == today
+            end, "Daily/" .. today)
+          end, { buffer = true, desc = "org refile to today's Daily heading" })
+          vim.keymap.set("n", "<leader>oRi", function()
+            refile_to(top_level("Inbox"), "Inbox")
+          end, { buffer = true, desc = "org refile to Inbox" })
+          vim.keymap.set("n", "<leader>oRp", function()
+            refile_to(top_level("Parking Lot"), "Parking Lot")
+          end, { buffer = true, desc = "org refile to Parking Lot" })
         end,
       })
     end,
