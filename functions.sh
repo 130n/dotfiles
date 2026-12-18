@@ -1,4 +1,7 @@
 # Custom bash functions
+unset-foundry () {
+    unset CLAUDE_CODE_USE_FOUNDRY ANTHROPIC_FOUNDRY_RESOURCE ANTHROPIC_FOUNDRY_BASE_URL ANTHROPIC_FOUNDRY_API_KEY ANTHROPIC_MODEL
+}
 
 # Update node/npm/npx symlinks in ~/.local/bin to current nvm version
 update-node-links() {

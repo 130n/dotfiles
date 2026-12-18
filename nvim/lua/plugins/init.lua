@@ -183,6 +183,51 @@ return {
         },
       })
 
+      -- Every (re)load resets folds to org_startup_folded, so reopen today's Daily list in
+      -- TODO.org; falls back to the topmost day heading before the day has been rotated.
+      local todo_file = vim.fn.expand("~/dev/todo/TODO.org")
+      local function open_daily(buf, attempt)
+        attempt = attempt or 1
+        local win = vim.fn.bufwinid(buf)
+        if win == -1 or not vim.api.nvim_buf_is_valid(buf) then return end
+        local lines = vim.api.nvim_buf_get_lines(buf, 0, -1, false)
+        local today = os.date("%Y-%m-%d")
+        local daily, day
+        for i, line in ipairs(lines) do
+          if line:match("^%* Daily") then
+            daily = i
+          elseif daily and line:match("^%* ") then
+            break
+          elseif daily and line:match("^%*%* .*%d%d%d%d%-%d%d%-%d%d") then
+            day = day or i
+            if line:find(today, 1, true) then
+              day = i
+              break
+            end
+          end
+        end
+        if not day then return end
+        vim.api.nvim_win_call(win, function()
+          -- Treesitter folds are computed asynchronously; retry until the heading has a fold.
+          if vim.fn.foldlevel(day) == 0 and attempt < 10 then
+            vim.defer_fn(function() open_daily(buf, attempt + 1) end, 50)
+            return
+          end
+          for _, lnum in ipairs({ daily, day }) do
+            if vim.fn.foldclosed(lnum) ~= -1 then vim.cmd(lnum .. "foldopen") end
+          end
+        end)
+      end
+      vim.api.nvim_create_autocmd({ "BufReadPost", "FileChangedShellPost" }, {
+        pattern = todo_file,
+        callback = function(args)
+          vim.defer_fn(function() open_daily(args.buf) end, 50)
+        end,
+      })
+      if vim.api.nvim_buf_get_name(0) == todo_file then
+        vim.defer_fn(function() open_daily(vim.api.nvim_get_current_buf()) end, 50)
+      end
+
       -- Archive DONE/CANCELLED headings that have no active children
       vim.api.nvim_create_autocmd("FileType", {
         pattern = "org",
